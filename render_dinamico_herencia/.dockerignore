@@ -1,0 +1,14 @@
+# Ignorar carpetas y archivos locales en Docker
+venv/
+.git/
+.gitignore
+db.sqlite3
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+.gemini/
+*.log
+.env
+staticfiles/

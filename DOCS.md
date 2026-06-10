@@ -23,6 +23,11 @@ render_dinamico_herencia/
 │  ├─ models.py
 │  ├─ views.py
 │  ├─ urls.py
+│  ├─ forms.py
+│  ├─ utils.py
+│  ├─ templatetags/
+│  │  ├─ __init__.py
+│  │  └─ dinamico_extras.py
 │  └─ ...
 ├─ templates/
 │  ├─ base.html
@@ -33,13 +38,16 @@ render_dinamico_herencia/
 │  └─ dinamico/
 │     ├─ inicio.html
 │     ├─ publicaciones.html
-│     └─ publicacion_detalle.html
+│     ├─ publicacion_detalle.html
+│     ├─ arquitectura.html
+│     ├─ bootstrap_elementos.html
+│     └─ crear_publicacion.html
 └─ static/
-├─ css/
-│  └─ site.css
-└─ img/
-├─ hero.jpg
-└─ logo.png
+   ├─ css/
+   │  └─ site.css
+   └─ img/
+      ├─ hero.png
+      └─ logo.png
 
 ````
 
@@ -168,6 +176,9 @@ urlpatterns = [
     path("", views.inicio, name="inicio"),
     path("publicaciones/", views.publicaciones, name="publicaciones"),
     path("publicaciones/<int:pk>/", views.publicacion_detalle, name="publicacion_detalle"),
+    path("publicaciones/crear/", views.CrearPublicacionView.as_view(), name="crear_publicacion"),
+    path("arquitectura/", views.ArquitecturaView.as_view(), name="arquitectura"),
+    path("elementos-bootstrap/", views.BootstrapElementosView.as_view(), name="elementos_bootstrap"),
     path("ir-publicaciones/", views.ir_publicaciones, name="ir_publicaciones"),
     path("forzar-404/", views.forzar_404, name="forzar_404"),
 ]
@@ -175,73 +186,64 @@ urlpatterns = [
 
 Qué hace cada ruta:
 
-* `/` → `inicio`
-* `/publicaciones/` → listado dinámico
-* `/publicaciones/1/` → detalle dinámico por `pk`
-* `/ir-publicaciones/` → redirección con `redirect()`
-* `/forzar-404/` → lanza `Http404`
+* `/` → `inicio` (FBV)
+* `/publicaciones/` → listado dinámico filtrable (FBV)
+* `/publicaciones/<pk>/` → detalle dinámico (FBV)
+* `/publicaciones/crear/` → creación de publicaciones con ModelForm (CBV)
+* `/arquitectura/` → comparación teórica MVC vs MTV (CBV)
+* `/elementos-bootstrap/` → demostración de componentes Bootstrap 5 (CBV)
+* `/ir-publicaciones/` → redirección con `redirect()` (FBV)
+* `/forzar-404/` → lanza `Http404` (FBV)
 
 ---
 
-## 4) Modelo (`dinamico/models.py`) — datos mínimos para contenido dinámico
+## 4) Modelos (`dinamico/models.py`) — datos y relaciones de base de datos
 
-Modelo: `Publicacion`
+Modelos: `Categoria` y `Publicacion`
 
 ```python
+class Categoria(models.Model):
+    nombre = models.CharField(max_length=60, unique=True)
+    descripcion = models.CharField(max_length=200, blank=True)
+
 class Publicacion(models.Model):
     titulo = models.CharField(max_length=120)
     resumen = models.CharField(max_length=220)
     contenido = models.TextField()
     publicado = models.BooleanField(default=True)
     creado_en = models.DateTimeField(auto_now_add=True)
+    categoria = models.ForeignKey(
+        Categoria,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="publicaciones"
+    )
 ```
 
 Qué significa cada campo:
 
-* `titulo (CharField)`:
+* `Categoria`:
+  * `nombre (CharField)`: Nombre único de la categoría (ej: "Django", "Bootstrap").
+  * `descripcion (CharField)`: Explicación breve de la categoría.
 
-  * texto corto
-  * `max_length=120` se valida en DB y en formularios si existieran
-
-* `resumen (CharField)`:
-
-  * texto breve para listados
-  * `max_length=220`
-
-* `contenido (TextField)`:
-
-  * texto largo
-  * no tiene `max_length` obligatorio
-
-* `publicado (BooleanField)`:
-
-  * controla visibilidad
-  * si `False`, no aparece en listados ni detalle (por filtro de vistas)
-
-* `creado_en (DateTimeField auto_now_add=True)`:
-
-  * se llena automáticamente al crear un registro
-  * permite ordenar por fecha y mostrar en templates con filtro `date`
+* `Publicacion`:
+  * `titulo (CharField)`: Texto corto de 120 caracteres.
+  * `resumen (CharField)`: Texto breve de 220 caracteres para los listados.
+  * `contenido (TextField)`: Texto libre largo sin límite obligatorio.
+  * `publicado (BooleanField)`: Controla si la publicación es visible al público.
+  * `creado_en (DateTimeField)`: Asignado automáticamente al crear.
+  * `categoria (ForeignKey)`: Relación uno-a-muchos. Una publicación pertenece a una categoría. Si se elimina la categoría, el campo se establece en NULL (`on_delete=models.SET_NULL`).
 
 Meta:
-
 ```python
 class Meta:
     ordering = ["-creado_en"]
 ```
-
-* Define orden por defecto en consultas:
-
-  * más reciente primero
+* Define el orden por defecto en consultas (más reciente primero).
 
 `__str__`:
-
-```python
-def __str__(self) -> str:
-    return self.titulo
-```
-
-* Representación legible del objeto (admin, shell, logs).
+* Representación legible del objeto para la consola o el panel de administración.
 
 ---
 
@@ -257,158 +259,71 @@ python manage.py migrate
 Qué ocurre:
 
 * `makemigrations` genera archivos en `dinamico/migrations/` describiendo cambios del modelo.
-* `migrate` aplica esas migraciones y crea la tabla SQLite:
-
-Tabla resultante típica:
-
-* `dinamico_publicacion`
+* `migrate` aplica esas migraciones y crea la tabla SQLite.
 
 ---
 
 ## 6) Vistas (`dinamico/views.py`) — lógica y flujo de la app
 
-Las vistas realizan:
-
-* consultas al modelo (ORM)
-* preparación de contexto (diccionarios)
-* renderizado de templates
-* redirecciones
-* manejo de errores
+Las vistas realizan la lógica de control del servidor, conectando los modelos y las plantillas.
 
 ---
 
 ### 6.1 Seed mínimo (`_seed_minimo`)
-
-Función:
-
-```python
-def _seed_minimo() -> None:
-    if Publicacion.objects.exists():
-        return
-
-    Publicacion.objects.bulk_create([...])
-```
-
-Qué hace:
-
-* Verifica si ya hay publicaciones.
-* Si no hay, crea 3 registros de ejemplo.
-* Se ejecuta al entrar a algunas vistas para que el proyecto funcione “sin pasos extra”.
-
-Detalles importantes:
-
-* `Publicacion.objects.exists()`:
-
-  * consulta rápida: `SELECT 1 ... LIMIT 1`
-  * evita reinsertar si ya existe contenido
-
-* `bulk_create([...])`:
-
-  * inserta varios registros en una operación más eficiente
-  * útil para seeds de ejemplo
-
-Se crean:
-
-* 2 publicaciones visibles (`publicado=True`)
-* 1 publicación oculta (`publicado=False`) para demostrar filtros/condiciones.
+* Se ejecuta automáticamente al ingresar a las vistas si la base de datos está vacía.
+* Crea las categorías básicas ("Django", "Bootstrap", "Tecnología", etc.).
+* Inserta publicaciones de prueba vinculándolas a sus categorías.
 
 ---
 
-### 6.2 Vista `inicio`
-
-```python
-return render(request, "dinamico/inicio.html", {...})
-```
-
-Qué hace:
-
-* Renderiza el template de inicio.
-* Pasa:
-
-  * `titulo`
-  * `descripcion`
-
-No consulta DB directamente (solo dispara seed).
+### 6.2 Vista `inicio` (FBV)
+* Renderiza `dinamico/inicio.html`.
+* Pasa el título y descripción básicos del proyecto.
 
 ---
 
-### 6.3 Vista `publicaciones` (lista dinámica)
-
-```python
-items = Publicacion.objects.filter(publicado=True).only("id", "titulo", "resumen", "creado_en", "publicado")
-```
-
-Qué hace exactamente:
-
-* `filter(publicado=True)`:
-
-  * devuelve solo publicaciones visibles.
-
-* `only(...)`:
-
-  * optimización: limita columnas seleccionadas desde DB.
-  * suficiente para listado (no requiere `contenido` completo).
-
-Luego renderiza:
-
-```python
-render(request, "dinamico/publicaciones.html", {"items": items, ...})
-```
-
-En el template:
-
-* se itera sobre `items` usando `{% for %}`.
+### 6.3 Vista `publicaciones` (FBV)
+* Carga las publicaciones marcadas como `publicado=True`.
+* Soporta filtrado mediante el parámetro de consulta `?categoria=id`.
+* Emplea `.select_related('categoria')` para optimizar consultas (evita N+1 SELECTs).
 
 ---
 
-### 6.4 Vista `publicacion_detalle` (detalle dinámico)
-
-```python
-pub = get_object_or_404(Publicacion, pk=pk, publicado=True)
-```
-
-Qué hace:
-
-* Busca una publicación por `pk`.
-* Además exige `publicado=True` (si no, no se muestra).
-* Si no existe, dispara automáticamente `Http404`.
-
-Renderiza:
-
-```python
-render(request, "dinamico/publicacion_detalle.html", {"pub": pub, ...})
-```
+### 6.4 Vista `publicacion_detalle` (FBV)
+* Carga la publicación solicitada por su ID (`pk`).
+* Si no existe o no está publicada, lanza un error 404 seguro usando `get_object_or_404`.
 
 ---
 
-### 6.5 Vista `ir_publicaciones` (redirect)
-
-```python
-return redirect("dinamico:publicaciones")
-```
-
-Qué hace:
-
-* No renderiza HTML.
-* Responde con HTTP 302 (redirección) hacia la URL cuyo nombre es `dinamico:publicaciones`.
-
-Ventaja:
-
-* La URL destino se resuelve por nombre, no por string fijo.
+### 6.5 Vista `ir_publicaciones` (FBV)
+* Demuestra redirección del lado del servidor usando la función `redirect("dinamico:publicaciones")`.
 
 ---
 
-### 6.6 Vista `forzar_404` (raise)
+### 6.6 Vista `forzar_404` (FBV)
+* Demuestra cómo disparar un error de página no encontrada lanzando `raise Http404()`.
 
-```python
-raise Http404("Recurso no encontrado (forzado).")
-```
+---
 
-Qué hace:
+### 6.7 Clase `BaseEducativoView` (CBV)
+* Hereda de `django.views.View` y provee el método `get_context_data` compartido.
+* Inyecta de forma automática tips educativos dinámicos generados usando `yield` en Python.
 
-* Lanza una excepción `Http404`.
-* Django responde con página 404.
-* Si existe `templates/404.html`, Django la usa como plantilla personalizada.
+---
+
+### 6.8 Clase `ArquitecturaView` (CBV)
+* Hereda de `BaseEducativoView` y renderiza la página que explica el modelo MVC vs MTV.
+
+---
+
+### 6.9 Clase `BootstrapElementosView` (CBV)
+* Hereda de `BaseEducativoView` y renderiza la explicación de grillas y el Jumbotron.
+
+---
+
+### 6.10 Clase `CrearPublicacionView` (CBV)
+* Gestiona el formulario `PublicacionForm` (`ModelForm`).
+* Procesa peticiones GET (formulario vacío) y POST (validación, guardado y redirección segura).
 
 ---
 
@@ -696,5 +611,32 @@ Causa:
 * **urls + namespaces**: `dinamico:*` en templates y redirect
 * **redirect()**: `ir_publicaciones`
 * **Http404 + 404.html**: `forzar_404` + `templates/404.html`
-* **modelo mínimo + QuerySet**: `Publicacion` + `filter(...)`
+* **Modelos y QuerySets**: `Publicacion`, `Categoria` y relaciones `ForeignKey` (`models.py`)
+* **Vistas basadas en clases y herencia de vistas**: `BaseEducativoView` (`views.py`)
+* **Generadores en Python**: `generar_consejos_django` usando `yield` (`utils.py`)
+* **Formularios y validación POST**: `PublicacionForm` (`forms.py`) y `CrearPublicacionView` (`views.py`)
+* **Filtros personalizados en templates**: `colorear_categoria` y `resaltar` (`templatetags/dinamico_extras.py`)
 * **static (CSS + imágenes)**: `STATICFILES_DIRS` + `{% static %}`
+
+---
+
+## 13) Automatización y Despliegue con Docker
+
+El proyecto incluye soporte nativo para **Docker** y **Docker Compose** con el fin de simplificar el despliegue a los alumnos:
+
+### 13.1 `Dockerfile`
+* Basado en `python:3.13-slim` para optimizar el peso de la imagen.
+* Instala dependencias del sistema y la herramienta `dos2unix` para sanitizar posibles saltos de línea de Windows (`\r\n`) en el script de arranque de Linux.
+* Instala los paquetes de `requirements.txt` e inyecta la aplicación al contenedor.
+
+### 13.2 `entrypoint.sh` (Automatización)
+1. **Migraciones automáticas**: Ejecuta `python manage.py migrate --noinput` para asegurar la existencia del esquema de datos en SQLite.
+2. **Creación silenciosa del Administrador**: Evalúa en Python si existe el superusuario `admin`. Si no, lo crea automáticamente (`admin` / `adminpass`).
+3. **Colección de estáticos**: Ejecuta `python manage.py collectstatic --noinput` haciendo uso de la ruta configurada en `STATIC_ROOT`.
+4. **Inicio**: Arranca el servidor de Django listo para recibir peticiones en el puerto 8000 expuesto.
+
+### 13.3 `docker-compose.yml`
+* Levanta el contenedor de la aplicación.
+* Realiza un montaje de volumen (`.:/app`) para habilitar la edición de código en vivo (hot-reload) durante la clase.
+
+

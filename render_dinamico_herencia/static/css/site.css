@@ -108,3 +108,10 @@
 code {
   color: #e9d5ff;
 }
+
+/* Custom Purple Badge Utility for Bootstrap category */
+.text-bg-purple {
+  background-color: #8b5cf6 !important;
+  color: #ffffff !important;
+}
+

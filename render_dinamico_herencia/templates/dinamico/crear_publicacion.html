@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Crear Publicación{% endblock %}
+{% block h1 %}Crear Nueva Publicación{% endblock %}
+{% block subtitle %}Demostración de Formularios en Django (ModelForm) y validación segura POST{% endblock %}
+
+{% block content %}
+  <div class="row g-4">
+    <!-- Formulario de Inserción -->
+    <div class="col-12 col-lg-8">
+      <div class="card shadow-soft">
+        <div class="card-body">
+          <h3 class="h5 text-accent2 mb-3">Formulario de Publicación</h3>
+
+          <form method="post" action="{% url 'dinamico:crear_publicacion' %}" novalidate>
+            {% csrf_token %}
+
+            <!-- Errores Globales -->
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}
+                  {{ error }}
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <!-- Campos Dinámicos -->
+            {% for field in form %}
+              <div class="mb-3">
+                <label for="{{ field.id_for_label }}" class="form-label fw-semibold">
+                  {{ field.label }}
+                  {% if field.field.required %}
+                    <span class="text-danger">*</span>
+                  {% endif %}
+                </label>
+
+                <!-- Validación e inyección del widget -->
+                {{ field }}
+
+                <!-- Ayuda o Errores de campo -->
+                {% if field.help_text %}
+                  <div class="form-text text-muted small">{{ field.help_text }}</div>
+                {% endif %}
+                {% if field.errors %}
+                  <div class="text-danger small mt-1">
+                    {% for error in field.errors %}
+                      {{ error }}
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+
+            <div class="mt-4 d-flex gap-2">
+              <button type="submit" class="btn btn-primary">
+                Guardar Publicación
+              </button>
+              <a class="btn btn-outline-secondary" href="{% url 'dinamico:publicaciones' %}">
+                Cancelar
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guía Educativa de Formularios -->
+    <div class="col-12 col-lg-4">
+      <div class="card shadow-soft h-100">
+        <div class="card-body">
+          <h3 class="h5 text-info mb-3">Concepto: ModelForm y POST</h3>
+          <p class="small text-muted">
+            Este formulario utiliza <code>ModelForm</code> en Django, lo que automatiza:
+          </p>
+          <ul class="small text-light-emphasis">
+            <li><strong>Generación de campos:</strong> Django lee los tipos de datos en la base de datos (e.g. <code>CharField</code>, <code>TextField</code>) y genera el campo HTML correspondiente.</li>
+            <li><strong>Validación automática:</strong> Comprueba longitudes máximas (<code>max_length</code>), obligatoriedad de campos y relaciones de claves foráneas.</li>
+            <li><strong>Protección CSRF:</strong> El tag <code>{% templatetag openblock %} csrf_token {% templatetag closeblock %}</code> inserta una firma única para verificar que la petición proviene de esta misma sesión y no de un atacante externo.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

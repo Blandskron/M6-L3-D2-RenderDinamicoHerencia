@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Elementos de Bootstrap 5{% endblock %}
+{% block h1 %}Componentes y Responsive en Bootstrap{% endblock %}
+{% block subtitle %}Demostración práctica de layouts, jumbotron, navbar y footer con diseño adaptable{% endblock %}
+
+{% block content %}
+  <!-- Demostración del Jumbotron en Bootstrap 5 -->
+  <section class="mb-5">
+    <div class="p-5 mb-4 bg-dark border border-secondary rounded-3 shadow-soft position-relative overflow-hidden">
+      <!-- Decoración de fondo para que luzca de altísimo nivel -->
+      <div class="position-absolute top-0 end-0 p-3 opacity-25" style="font-size: 8rem; line-height: 1; pointer-events: none;">
+        ⚡
+      </div>
+      <div class="container-fluid py-3 position-relative">
+        <span class="badge text-bg-warning mb-3">Recreación Bootstrap 5</span>
+        <h2 class="display-5 fw-bold text-white">¡Este es un Jumbotron!</h2>
+        <p class="col-md-9 fs-5 text-muted">
+          En Bootstrap 4 existía la clase <code>.jumbotron</code>. En Bootstrap 5, esta clase fue eliminada para promover 
+          el uso de utilidades flexibles. Ahora se construye combinando: padding (<code>p-5</code>), margen inferior (<code>mb-4</code>), 
+          fondo (<code>bg-dark</code>), bordes (<code>rounded-3</code>) y grillas internas.
+        </p>
+        <button class="btn btn-primary btn-lg mt-2" type="button">Botón de Acción Grande</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sistema Grid Responsivo -->
+  <section class="mb-5">
+    <h3 class="h4 text-accent2 mb-3">El Sistema de Grilla y Diseño Responsivo</h3>
+    <p>
+      Bootstrap utiliza un sistema de rejilla flexible basado en **Flexbox** de 12 columnas. Los elementos principales son:
+      <code>.container</code> (contenedor centrado con ancho máximo), <code>.row</code> (fila contenedora de columnas) y 
+      <code>.col-*</code> (columnas adaptables).
+    </p>
+
+    <!-- Fila Demostrativa -->
+    <div class="row g-3 text-center mb-4">
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="p-4 border border-secondary bg-dark-subtle rounded shadow-soft">
+          <div class="fw-bold mb-1">Columna 1</div>
+          <code class="small text-info">col-12 col-md-6 col-lg-3</code>
+          <p class="small text-muted mt-2 mb-0">Ancho completo en móvil, mitad en tablet, un cuarto en desktop.</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="p-4 border border-secondary bg-dark-subtle rounded shadow-soft">
+          <div class="fw-bold mb-1">Columna 2</div>
+          <code class="small text-info">col-12 col-md-6 col-lg-3</code>
+          <p class="small text-muted mt-2 mb-0">Se reorganiza automáticamente según el espacio del viewport.</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="p-4 border border-secondary bg-dark-subtle rounded shadow-soft">
+          <div class="fw-bold mb-1">Columna 3</div>
+          <code class="small text-info">col-12 col-md-6 col-lg-3</code>
+          <p class="small text-muted mt-2 mb-0">Ideal para listados adaptables de cards y productos.</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="p-4 border border-secondary bg-dark-subtle rounded shadow-soft">
+          <div class="fw-bold mb-1">Columna 4</div>
+          <code class="small text-info">col-12 col-md-6 col-lg-3</code>
+          <p class="small text-muted mt-2 mb-0">Aprovecha al máximo cada breakpoint disponible.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Explicación de Componentes Estructurados -->
+  <section class="row g-4 mb-4">
+    <!-- Navbar -->
+    <div class="col-12 col-md-6">
+      <div class="card shadow-soft h-100">
+        <div class="card-body">
+          <h4 class="h5 text-info mb-3">El Elemento Navbar (Navegación)</h4>
+          <p class="small text-muted">
+            Ubicado en <code>partials/navbar.html</code> e incluido en <code>base.html</code>. Utiliza:
+          </p>
+          <ul class="small text-light-emphasis">
+            <li><code>.navbar-expand-lg</code>: Controla en qué breakpoint colapsa en un menú de hamburguesa.</li>
+            <li><code>.navbar-dark</code> o <code>.navbar-light</code>: Ajusta los contrastes de los textos automáticamente.</li>
+            <li><code>.sticky-top</code> o <code>.fixed-top</code>: Mantiene la barra fija al hacer scroll.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="col-12 col-md-6">
+      <div class="card shadow-soft h-100">
+        <div class="card-body">
+          <h4 class="h5 text-info mb-3">El Elemento Footer (Pie de Página)</h4>
+          <p class="small text-muted">
+            Ubicado en <code>partials/footer.html</code>. Organiza los créditos, enlaces rápidos y logotipos corporativos:
+          </p>
+          <ul class="small text-light-emphasis">
+            <li>Utiliza un contenedor interior para respetar los márgenes globales de la rejilla.</li>
+            <li>Carga dinámicamente el año actual usando la etiqueta nativa de Django <code>{% templatetag openblock %} now "Y" {% templatetag closeblock %}</code>.</li>
+            <li>Usa clases utilitarias de flexbox para alinear el texto de manera responsiva.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

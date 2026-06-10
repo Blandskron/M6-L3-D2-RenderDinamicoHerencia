@@ -1,23 +1,21 @@
 {% extends "base.html" %}
+{% load dinamico_extras %}
 
 {% block title %}{{ pub.titulo }}{% endblock %}
 {% block h1 %}{{ pub.titulo }}{% endblock %}
 
 {% block subtitle %}
-  Publicado el {{ pub.creado_en|date:"d/m/Y" }} · Estado:
-  {% if pub.publicado %}
-    <span class="badge text-bg-success">Visible</span>
-  {% else %}
-    <span class="badge text-bg-secondary">Oculto</span>
-  {% endif %}
+  Categoría: <span class="badge {{ pub.categoria.nombre|colorear_categoria }}">{{ pub.categoria.nombre|default:"Sin Categoría" }}</span> 
+  · Publicado el {{ pub.creado_en|date:"d/m/Y" }}
 {% endblock %}
 
 {% block content %}
   <div class="card shadow-soft">
     <div class="card-body">
-      <p class="text-muted mb-2">{{ pub.resumen }}</p>
+      <p class="text-muted mb-2 fw-semibold">{{ pub.resumen }}</p>
       <div class="content-box">
-        {{ pub.contenido|linebreaks }}
+        <!-- Demostración del filtro personalizado 'resaltar' para destacar conceptos y de 'linebreaks' -->
+        {{ pub.contenido|resaltar:"Django"|linebreaks }}
       </div>
 
       <hr />

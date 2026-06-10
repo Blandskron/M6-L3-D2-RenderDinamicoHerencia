@@ -48,6 +48,21 @@
     </header>
 
     <main class="container my-4 my-md-5">
+      {% if consejos_educativos %}
+        <div class="card bg-dark-subtle border-info text-info-emphasis mb-4 shadow-soft">
+          <div class="card-body">
+            <h6 class="fw-bold mb-2 text-info">💡 Tip Docente (Generado con Python 'yield'):</h6>
+            <ul class="mb-0 small list-unstyled d-flex flex-column gap-1">
+              {% for consejo in consejos_educativos %}
+                <li><strong>Consejo #{{ forloop.counter }}:</strong> {{ consejo }}</li>
+              {% endfor %}
+            </ul>
+            <div class="mt-2 text-muted small-text" style="font-size: 0.75rem;">
+              *Este recuadro se alimenta de un generador iterativo en Python que inyecta datos dinámicos al contexto de las vistas basadas en clases heredadas.
+            </div>
+          </div>
+        </div>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
 
